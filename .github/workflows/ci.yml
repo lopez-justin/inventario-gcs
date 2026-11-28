@@ -1,0 +1,57 @@
+name: Verificar y construir
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+permissions:
+  contents: read
+concurrency:
+  group: gcs-v4-ci-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Validar flujo de ramas
+        run: >-
+          bash scripts/validate-branch-flow.sh "$GITHUB_EVENT_NAME"
+          "${GITHUB_BASE_REF:-}" "${GITHUB_HEAD_REF:-}"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:coverage
+      - run: npm audit --omit=dev --audit-level=high
+      - if: github.event_name == 'push'
+        run: bash scripts/build-image.sh "$GITHUB_SHA" "$GITHUB_REF_NAME" "$GITHUB_RUN_ID"
+      - if: github.event_name == 'push'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: gcs-image-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+  staging-develop:
+    needs: verificar
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: [self-hosted, linux, x64, gcs-lab]
+    timeout-minutes: 15
+    concurrency:
+      group: gcs-v4-entregas
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: gcs-image-${{ github.sha }}
+          path: dist
+      - run: bash scripts/deploy.sh staging dist "$GITHUB_SHA" "$GITHUB_RUN_ID" develop

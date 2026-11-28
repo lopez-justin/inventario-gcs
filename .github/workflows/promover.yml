@@ -1,0 +1,63 @@
+name: Promover candidato de main
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run exitoso de Verificar y construir, evento push en main'
+        required: true
+        type: string
+      revision:
+        description: 'SHA completo de 40 caracteres de ese run'
+        required: true
+        type: string
+      entorno:
+        description: 'Primero staging; después production con el mismo run y SHA'
+        type: choice
+        options: [staging, production]
+        required: true
+      confirmacion:
+        description: 'Escriba PROMOVER para autorizar esta entrega'
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validar-origen:
+    if: github.ref == 'refs/heads/main' && inputs.confirmacion == 'PROMOVER'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Validar run del mismo repositorio y main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GCS_RUN_ID: ${{ inputs.run_id }}
+          GCS_REVISION: ${{ inputs.revision }}
+        run: bash scripts/validate-run.sh "$GCS_RUN_ID" "$GCS_REVISION"
+  promover:
+    needs: validar-origen
+    runs-on: [self-hosted, linux, x64, gcs-lab]
+    timeout-minutes: 15
+    concurrency:
+      group: gcs-v4-entregas
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          name: gcs-image-${{ inputs.revision }}
+          path: dist
+      - name: Promover la imagen conservada sin reconstruir
+        env:
+          GCS_RUN_ID: ${{ inputs.run_id }}
+          GCS_REVISION: ${{ inputs.revision }}
+          GCS_ENVIRONMENT: ${{ inputs.entorno }}
+        run: bash scripts/deploy.sh "$GCS_ENVIRONMENT" dist "$GCS_REVISION" "$GCS_RUN_ID" main

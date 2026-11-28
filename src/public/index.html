@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventario de equipos tecnológicos · UG</title>
+  <link rel="stylesheet" href="/estilos.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <p>Universidad de Guayaquil · práctica académica</p>
+    <h1>Inventario de equipos tecnológicos</h1>
+    <p>Registre existencias y encuentre equipos con stock bajo.</p>
+  </header>
+  <main>
+    <section aria-labelledby="registro-titulo">
+      <h2 id="registro-titulo">Registrar equipo</h2>
+      <form id="registro">
+        <label for="nombre">Nombre del equipo</label>
+        <input id="nombre" name="nombre" required maxlength="200"
+          placeholder="Ejemplo: Router" autocomplete="off">
+        <label for="stock">Unidades disponibles</label>
+        <input id="stock" name="stock" type="number" required
+          min="0" max="2147483647" step="1" value="0">
+        <button id="guardar" type="submit">Registrar equipo</button>
+      </form>
+      <p id="estado" role="status" aria-live="polite"></p>
+    </section>
+    <section aria-labelledby="lista-titulo">
+      <h2 id="lista-titulo">Equipos registrados</h2>
+      <div class="filtros">
+        <label><input id="solo-bajo" type="checkbox"> Solo stock bajo</label>
+        <label for="umbral">Umbral (incluido)</label>
+        <input id="umbral" type="number" min="0" max="2147483647" step="1" value="3">
+        <button id="consultar" type="button">Consultar</button>
+      </div>
+      <p id="resumen" aria-live="polite">Cargando inventario…</p>
+      <div class="tabla">
+        <table>
+          <thead><tr><th>ID</th><th>Equipo</th><th>Stock</th><th>Estado</th></tr></thead>
+          <tbody id="equipos"></tbody>
+        </table>
+      </div>
+      <p id="vacio">Todavía no hay equipos registrados.</p>
+    </section>
+  </main>
+  <footer>Datos de práctica. Conserve su evidencia antes de reiniciar el servicio.</footer>
+</body>
+</html>
