@@ -13,7 +13,16 @@ Los trabajos de PR se ejecutan únicamente en runners alojados de GitHub.
 
 1. Registrar el runner y habilitar Actions antes de enviar el starter.
 2. El primer push de este proyecto a main ejecuta CI y conserva una imagen.
-3. Crear develop desde esa main y subirla: CI entrega el starter a staging.
+3. Desde la raíz del repositorio, con `main` actualizada, crear la rama `develop` y publicarla. Para la primera creación, ejecutar:
+
+   ```bash
+   git switch main
+   git pull --ff-only origin main
+   git switch -c develop
+   git push -u origin develop
+   ```
+
+   El push de `develop` ejecuta CI y entrega el starter a staging.
 4. En Actions, abrir el run exitoso de push/main y copiar su número y SHA completo.
 5. Abrir «Promover candidato de main» → Run workflow, rama main. Introducir run_id,
    SHA, entorno staging y confirmación PROMOVER. Esperar comprobación correcta.
